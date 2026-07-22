@@ -9,7 +9,7 @@ from app.routers import (
 )
 
 app = FastAPI(
-    title="Phoenix Delivery API"
+    title="QUICKBITE API"
 )
 
 app.include_router(auth.router)
@@ -22,5 +22,5 @@ app.include_router(delivery_agent.router)
 @app.get("/")
 def home():
     return {
-        "message": "Phoenix Delivery API Running Successfully"
+        "message": "QUICKBITE API Running Successfully"
     }

@@ -1,12 +1,16 @@
 import { Link } from "react-router-dom";
 
 const Navbar = () => {
-  const logo = new URL("../assets/logo.png", import.meta.url).href;
+  const logo = new URL("../assets/images/logo.png", import.meta.url).href;
+
   return (
     <nav className="navbar">
       <div className="logo-section">
-        <img src={logo} alt="Logo" className="logo" />
-        <h2>Phoenix Delivery</h2>
+        <img src={logo} alt="QUICKBITE logo" className="logo" />
+        <h2>
+          <span className="brand-quick">Quick</span>
+          <span className="brand-bite">Bite</span>
+        </h2>
       </div>
 
       <div className="nav-links">
