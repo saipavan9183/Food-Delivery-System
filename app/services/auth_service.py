@@ -1,4 +1,5 @@
 from fastapi import HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.constants import ROLE_CUSTOMER
@@ -33,8 +34,10 @@ def get_user_by_id(db: Session, user_id: int):
 
 def get_role_by_name(db: Session, role_name: str):
 
+    normalized_role_name = (role_name or "").strip().upper()
+
     return db.query(Role).filter(
-        Role.role_name == role_name
+        func.upper(Role.role_name) == normalized_role_name
     ).first()
 
 

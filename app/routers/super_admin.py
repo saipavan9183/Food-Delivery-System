@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException , status
 from sqlalchemy.orm import Session
 
 from app.dependencies.dependencies import get_db, require_roles
@@ -17,15 +17,34 @@ from app.schemas.super_admin.delivery_agent import (
 
 from app.services.super_admin import (
     restaurant_service,
-    delivery_agent_service
+    delivery_agent_service,
+    user_service
+)
+
+from app.schemas.super_admin.user import (
+    RestaurantAdminUserCreate,
+    RestaurantAdminUserResponse,
 )
 
 router = APIRouter(
     prefix="/super-admin",
-    tags=["Super Admin"],
-    dependencies=[Depends(require_roles("Super Admin"))]
-)
+    tags=["Super Admin"],  
+    dependencies=[Depends(require_roles("SUPER_ADMIN"))])
 
+
+@router.post(
+    "/restaurant-admins",
+    response_model=RestaurantAdminUserResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_restaurant_admin_user(
+    payload: RestaurantAdminUserCreate,
+    db: Session = Depends(get_db),
+):
+    return user_service.create_restaurant_admin_user(
+        db,
+        payload,
+    )
 # ---------------- RESTAURANTS ---------------- #
 
 @router.post("/restaurants", response_model=RestaurantResponse)

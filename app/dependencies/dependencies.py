@@ -60,11 +60,16 @@ def get_current_user(
 
 def require_roles(*allowed_roles: str) -> Callable:
 
+    normalized_allowed_roles = {
+        role.strip().upper() for role in allowed_roles
+    }
+
     def role_dependency(current_user: User = Depends(get_current_user)) -> User:
 
         role_name = current_user.role.role_name if current_user.role else None
+        normalized_role_name = (role_name or "").strip().upper()
 
-        if role_name not in allowed_roles:
+        if normalized_role_name not in normalized_allowed_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You do not have access to this resource"
