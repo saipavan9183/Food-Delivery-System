@@ -22,8 +22,9 @@ from app.services.super_admin import (
 )
 
 from app.schemas.super_admin.user import (
-    RestaurantAdminUserCreate,
-    RestaurantAdminUserResponse,
+    RestaurantAdminCreate,
+    RestaurantAdminUpdate,
+    RestaurantAdminResponse,
 )
 
 router = APIRouter(
@@ -34,14 +35,14 @@ router = APIRouter(
 
 @router.post(
     "/restaurant-admins",
-    response_model=RestaurantAdminUserResponse,
+    response_model=RestaurantAdminResponse,
     status_code=status.HTTP_201_CREATED,
 )
 def create_restaurant_admin_user(
-    payload: RestaurantAdminUserCreate,
+    payload: RestaurantAdminCreate,
     db: Session = Depends(get_db),
 ):
-    return user_service.create_restaurant_admin_user(
+    return user_service.create_restaurant_admin(
         db,
         payload,
     )
