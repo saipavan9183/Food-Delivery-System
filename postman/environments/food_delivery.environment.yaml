@@ -1,0 +1,4 @@
+name: food_delivery
+values:
+  - key: base-url
+    value: ''

@@ -3,11 +3,8 @@ from sqlalchemy.orm import Session
 
 from app.dependencies.dependencies import get_db, require_roles
 
-from app.schemas.super_admin.restaurant import (
-    RestaurantCreate,
-    RestaurantUpdate,
-    RestaurantResponse
-)
+from app.schemas.restaurant_admin.restaurant import RestaurantResponse
+from app.schemas.super_admin.restaurant import RestaurantUpdate
 
 from app.schemas.super_admin.delivery_agent import (
     DeliveryAgentCreate,
@@ -18,13 +15,6 @@ from app.schemas.super_admin.delivery_agent import (
 from app.services.super_admin import (
     restaurant_service,
     delivery_agent_service,
-    user_service
-)
-
-from app.schemas.super_admin.user import (
-    RestaurantAdminCreate,
-    RestaurantAdminUpdate,
-    RestaurantAdminResponse,
 )
 
 router = APIRouter(
@@ -33,29 +23,7 @@ router = APIRouter(
     dependencies=[Depends(require_roles("SUPER_ADMIN"))])
 
 
-@router.post(
-    "/restaurant-admins",
-    response_model=RestaurantAdminResponse,
-    status_code=status.HTTP_201_CREATED,
-)
-def create_restaurant_admin_user(
-    payload: RestaurantAdminCreate,
-    db: Session = Depends(get_db),
-):
-    return user_service.create_restaurant_admin(
-        db,
-        payload,
-    )
 # ---------------- RESTAURANTS ---------------- #
-
-@router.post("/restaurants", response_model=RestaurantResponse)
-def create_restaurant(
-    restaurant: RestaurantCreate,
-    db: Session = Depends(get_db)
-):
-    return restaurant_service.create_restaurant(db, restaurant)
-
-
 @router.get("/restaurants", response_model=list[RestaurantResponse])
 def get_restaurants(
     db: Session = Depends(get_db)
