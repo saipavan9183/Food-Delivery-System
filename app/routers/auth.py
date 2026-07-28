@@ -6,6 +6,7 @@ from app.schemas.auth.register import (
     ChangePasswordRequest,
     RegisterRequest,
     RegisterResponse,
+    RestaurantAdminRegisterRequest,
 )
 from app.schemas.auth.token import LoginRequest, TokenResponse
 from app.schemas.auth.user import CurrentUserResponse
@@ -26,6 +27,18 @@ router = APIRouter(
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 
     return auth_service.register_user(db, payload)
+
+
+@router.post(
+    "/register/restaurant-admin",
+    response_model=RegisterResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def register_restaurant_admin(
+    payload: RestaurantAdminRegisterRequest,
+    db: Session = Depends(get_db),
+):
+    return auth_service.register_restaurant_admin(db, payload)
 
 
 @router.post("/login", response_model=TokenResponse)

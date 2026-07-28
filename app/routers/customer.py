@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.constants import ROLE_CUSTOMER
 from app.dependencies.dependencies import get_db, require_roles
 
-from app.schemas.super_admin.restaurant import RestaurantResponse
+from app.schemas.restaurant_admin.restaurant import RestaurantResponse
 from app.schemas.restaurant_admin.menu_item import MenuItemResponse
 from app.schemas.restaurant_admin.order import OrderResponse
 from app.schemas.customer.address import (

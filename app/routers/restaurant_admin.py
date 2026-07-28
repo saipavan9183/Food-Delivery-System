@@ -1,8 +1,15 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import Optional
 
-from app.dependencies.dependencies import get_db, require_roles
+from app.dependencies.dependencies import get_current_user, get_db, require_roles
+from app.core.constants import ROLE_RESTAURANT_ADMIN
+from app.models.user import User
+
+from app.schemas.restaurant_admin.restaurant import (
+    RestaurantCreate,
+    RestaurantResponse,
+)
 
 from app.schemas.restaurant_admin.menu_item import (
     MenuItemCreate,
@@ -17,14 +24,33 @@ from app.schemas.restaurant_admin.order import (
 
 from app.services.restaurant_admin import (
     menu_item_service,
-    order_service
+    order_service,
+    restaurant_service,
 )
 
 router = APIRouter(
     prefix="/restaurant-admin",
     tags=["Restaurant Admin"],
-    dependencies=[Depends(require_roles("Restaurant Admin"))]
+    dependencies=[Depends(require_roles(ROLE_RESTAURANT_ADMIN))]
 )
+
+# ---------------- RESTAURANTS ---------------- #
+
+@router.post(
+    "/restaurants",
+    response_model=RestaurantResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_restaurant(
+    restaurant: RestaurantCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return restaurant_service.create_restaurant(
+        db,
+        restaurant,
+        current_user.user_id,
+    )
 
 # ---------------- MENU ---------------- #
 

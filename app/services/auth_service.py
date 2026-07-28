@@ -2,7 +2,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.constants import ROLE_CUSTOMER
+from app.core.constants import ROLE_CUSTOMER, ROLE_RESTAURANT_ADMIN
 from app.core.security import (
     create_access_token,
     get_password_hash,
@@ -10,7 +10,11 @@ from app.core.security import (
 )
 from app.models.role import Role
 from app.models.user import User
-from app.schemas.auth.register import ChangePasswordRequest, RegisterRequest
+from app.schemas.auth.register import (
+    ChangePasswordRequest,
+    RegisterRequest,
+    RestaurantAdminRegisterRequest,
+)
 from app.schemas.auth.token import LoginRequest
 
 
@@ -116,6 +120,46 @@ def register_user(db: Session, payload: RegisterRequest):
         "user_id": user.user_id,
         "email": user.email,
         "message": "Registration successful",
+    }
+
+
+def register_restaurant_admin(
+    db: Session,
+    payload: RestaurantAdminRegisterRequest,
+):
+    """Register a restaurant owner as a Restaurant Admin without authentication."""
+
+    if get_user_by_email(db, payload.email):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already registered",
+        )
+
+    restaurant_admin_role = get_role_by_name(db, ROLE_RESTAURANT_ADMIN)
+
+    if restaurant_admin_role is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Restaurant Admin role is not configured",
+        )
+
+    user = User(
+        first_name=payload.first_name,
+        last_name=payload.last_name,
+        email=payload.email,
+        password_hash=get_password_hash(payload.password),
+        phone=payload.phone,
+        role_id=restaurant_admin_role.role_id,
+    )
+
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    return {
+        "user_id": user.user_id,
+        "email": user.email,
+        "message": "Restaurant Admin registration successful",
     }
 
 
