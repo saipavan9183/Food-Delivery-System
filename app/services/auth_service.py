@@ -2,22 +2,33 @@ from fastapi import HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.constants import ROLE_CUSTOMER, ROLE_RESTAURANT_ADMIN
+from app.core.constants import (
+    ROLE_CUSTOMER,
+    ROLE_RESTAURANT_ADMIN,
+    ROLE_DELIVERY_AGENT,
+)
 from app.core.security import (
     create_access_token,
     get_password_hash,
     verify_password,
 )
+from app.models.restaurant import Restaurant
+from app.models.delivery_agent import DeliveryAgent
 from app.models.role import Role
 from app.models.user import User
 from app.schemas.auth.register import (
-    ChangePasswordRequest,
     RegisterRequest,
     RestaurantAdminRegisterRequest,
+    DeliveryAgentRegisterRequest,
+    ForgotPasswordRequest,
+    VerifyOtpRequest,
+    ResetPasswordRequest,
 )
 from app.schemas.auth.token import LoginRequest
 
+import random
 
+otp_store = {}
 def get_user_by_email(db: Session, email: str):
 
     return db.query(User).options(
@@ -127,7 +138,6 @@ def register_restaurant_admin(
     db: Session,
     payload: RestaurantAdminRegisterRequest,
 ):
-    """Register a restaurant owner as a Restaurant Admin without authentication."""
 
     if get_user_by_email(db, payload.email):
         raise HTTPException(
@@ -135,7 +145,10 @@ def register_restaurant_admin(
             detail="Email already registered",
         )
 
-    restaurant_admin_role = get_role_by_name(db, ROLE_RESTAURANT_ADMIN)
+    restaurant_admin_role = get_role_by_name(
+        db,
+        ROLE_RESTAURANT_ADMIN
+    )
 
     if restaurant_admin_role is None:
         raise HTTPException(
@@ -153,6 +166,18 @@ def register_restaurant_admin(
     )
 
     db.add(user)
+    db.flush()
+
+    restaurant = Restaurant(
+        user_id=user.user_id,
+        restaurant_name=payload.restaurant_name,
+        restaurant_address=payload.restaurant_address,
+        fssai_number=payload.fssai_number,
+        status="Pending",
+    )
+
+    db.add(restaurant)
+
     db.commit()
     db.refresh(user)
 
@@ -162,25 +187,129 @@ def register_restaurant_admin(
         "message": "Restaurant Admin registration successful",
     }
 
-
-def change_password(
+def register_delivery_agent(
     db: Session,
-    current_user: User,
-    payload: ChangePasswordRequest,
+    payload: DeliveryAgentRegisterRequest,
 ):
 
-    if not verify_password(
-        payload.current_password,
-        current_user.password_hash,
-    ):
+    if get_user_by_email(db, payload.email):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Current password is incorrect",
+            detail="Email already registered",
         )
 
-    current_user.password_hash = get_password_hash(payload.new_password)
+    delivery_agent_role = get_role_by_name(
+        db,
+        ROLE_DELIVERY_AGENT
+    )
+
+    if delivery_agent_role is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Delivery Agent role is not configured",
+        )
+
+    user = User(
+        first_name=payload.first_name,
+        last_name=payload.last_name,
+        email=payload.email,
+        password_hash=get_password_hash(payload.password),
+        phone=payload.phone,
+        role_id=delivery_agent_role.role_id,
+    )
+
+    db.add(user)
+    db.flush()
+
+    delivery_agent = DeliveryAgent(
+        user_id=user.user_id,
+        vehicle_number=payload.vehicle_number,
+        license_number=payload.license_number,
+        status="Pending",
+    )
+
+    db.add(delivery_agent)
 
     db.commit()
-    db.refresh(current_user)
+    db.refresh(user)
 
-    return {"message": "Password changed successfully"}
+    return {
+        "user_id": user.user_id,
+        "email": user.email,
+        "message": "Delivery Agent registration successful",
+    }
+
+def forgot_password(db: Session, payload: ForgotPasswordRequest):
+
+    user = get_user_by_email(db, payload.email)
+
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail="User not found",
+        )
+
+    otp = str(random.randint(100000, 999999))
+
+    otp_store[payload.email] = {
+        "otp": otp,
+        "verified": False,
+    }
+
+    return {
+        "message": "OTP generated successfully",
+        "otp": otp,  # For testing only
+    }
+def verify_otp(payload: VerifyOtpRequest):
+
+    data = otp_store.get(payload.email)
+
+    if not data:
+        raise HTTPException(
+            status_code=400,
+            detail="OTP not found",
+        )
+
+    if data["otp"] != payload.otp:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid OTP",
+        )
+
+    data["verified"] = True
+
+    return {
+        "message": "OTP verified successfully",
+    }    
+def reset_password(
+    db: Session,
+    payload: ResetPasswordRequest,
+):
+
+    data = otp_store.get(payload.email)
+
+    if not data or not data["verified"]:
+        raise HTTPException(
+            status_code=400,
+            detail="OTP not verified",
+        )
+
+    user = get_user_by_email(db, payload.email)
+
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail="User not found",
+        )
+
+    user.password_hash = get_password_hash(
+        payload.new_password
+    )
+
+    db.commit()
+
+    del otp_store[payload.email]
+
+    return {
+        "message": "Password reset successful",
+    }

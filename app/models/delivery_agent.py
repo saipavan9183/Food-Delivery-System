@@ -29,7 +29,7 @@ class DeliveryAgent(Base):
     address_id = Column(
         Integer,
         ForeignKey("user_addresses.address_id"),
-        nullable=False
+        nullable=True
     )
 
     vehicle_number = Column(
@@ -42,7 +42,7 @@ class DeliveryAgent(Base):
 
     status = Column(
         String(20),
-        default="Active"
+        default="Pending"
     )
 
     is_available = Column(
