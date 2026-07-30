@@ -30,6 +30,17 @@ class Restaurant(Base):
         nullable=False
     )
 
+    restaurant_address = Column(
+        String(255),
+        nullable=False
+    )
+
+    fssai_number = Column(
+        String(50),
+        unique=True,
+        nullable=False
+    )
+
     opening_time = Column(Time)
 
     closing_time = Column(Time)
